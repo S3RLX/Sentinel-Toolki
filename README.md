@@ -1,38 +1,34 @@
 # Sentinel Toolkit
 
-Toolkit keamanan berbasis web: 20 tool, peta & lokasi, SMTP email, dan node workflow, dengan backend Express berbasis plugin.
+Toolkit keamanan berbasis web: 24 tool, peta & cuaca, globe 3D, terminal, nmap, API lab, AI, SMTP, ekstensi GitHub, dan node workflow, dengan backend Express berbasis plugin.
 
 ## Menjalankan
 ```bash
 npm install
-cp .env.example .env      # isi SMTP_* dan APP_TOKEN
-npm start                 # http://localhost:3000
+npm start          # http://localhost:3000
 ```
-Butuh Node.js 18+ dan koneksi internet (ikon Lucide, Leaflet, tile peta, geocoding).
+Node.js 18+ dan internet (ikon, peta, globe, geocoding).
+
+Pertama kali dijalankan, konfigurasi dibuat **otomatis** di folder tersembunyi `~/.sentinel-toolkit/.env` (di luar project, izin 600, aman dari zip/git) beserta `APP_TOKEN` acak yang dicetak di konsol. Lihat token lagi: `npm run token`. Ubah lokasi dengan variabel `SENTINEL_HOME`. Jika ada `.env` lama di folder project, isinya diimpor sekali.
+
+Atur email lewat menu **Pengaturan**: pilih penyedia (Gmail, Microsoft 365, Yahoo, Zoho, Brevo, kustom), isi email dan sandi, lalu "Simpan & tes koneksi". Host, port, dan TLS terisi otomatis. Kunci AI dan ALLOWED_TARGETS diatur di sana juga.
 
 ## Struktur
 ```
-server/index.js        bootstrap Express, rate limit, auto-load plugin
-server/plugins/        satu file = satu modul backend (network, mail, example)
-public/index.html      shell aplikasi
-public/js/tools.js     registry 20 tool (tambah tool = satu add(...))
-public/js/map.js       peta Leaflet, geocoding, IP, Google Maps embed
-public/js/workflow.js  editor node + eksekutor
-public/js/app.js       router & tampilan
+server/index.js        bootstrap Express + WebSocket, auto-load plugin
+server/lib/            config (auto .env), guard (auth, SSRF, target), smtp
+server/plugins/        network, ops, intel, ai, ext, mail, settings, example
+public/js/             tools (24 tool), pages (modul), map, workflow, app
+workspace/ extensions/ ruang kerja terminal dan tool GitHub
 ```
 
 ## Memperluas
-- **Backend**: salin `server/plugins/example.js`, ubah route, restart.
-- **Tool**: tambahkan `add(id, nama, ikon, deskripsi, fields, run)` di `tools.js`; otomatis muncul di dashboard dan di node Tool pada workflow.
+- **Backend**: salin `server/plugins/example.js`. Plugin yang gagal dimuat dilewati dan dilaporkan di konsol.
+- **Tool**: tambahkan `add(...)` di `public/js/tools.js`; otomatis muncul di dashboard dan node Tool workflow.
 
-## Catatan keamanan
-- Email butuh `APP_TOKEN` dan dibatasi 5 permintaan/menit; jangan expose server ke publik tanpa autentikasi yang layak.
-- Tool header menolak alamat internal (anti-SSRF). Lokasi IP hanya perkiraan kota. Pakai tool hanya pada sistem milik Anda atau yang Anda diizinkan uji.
-- Google Maps dipakai lewat embed dan tautan (tanpa API key). Untuk Maps JavaScript API resmi, tambahkan key sendiri.
-
-## Versi 1.1
-Modul baru: Terminal (xterm + WebSocket), Nmap, API Lab (HTTP client, ping TCP, WebSocket), Cuaca + radar, AI Assistant (Anthropic + semua API kompatibel OpenAI), Globe 3D (ancaman botnet nyata, simulasi, kabel bawah laut), Ekstensi GitHub, node workflow baru (HTTP, WebSocket, AI, Kondisi), dan 4 tool baru (Breach Check, CVE, RDAP, TLS).
-
-Flag `.env` penting: `ENABLE_EXEC` (terminal, install paket, ekstensi; default mati), `ALLOW_PRIVATE`, `ALLOWED_TARGETS` (target publik untuk nmap), `HOST` (default 127.0.0.1). Semua endpoint sensitif butuh header `x-app-token` = `APP_TOKEN`; UI akan menanyakannya sekali per sesi.
-
-Kode pihak ketiga dari GitHub dijalankan dengan hak akses pengguna server: gunakan VM/kontainer. Data globe: Feodo Tracker (abuse.ch), TeleGeography (CC BY-NC-SA), Open-Meteo, RainViewer.
+## Keamanan
+- Endpoint sensitif butuh header `x-app-token`. Server hanya mendengarkan di `127.0.0.1` secara default.
+- `ENABLE_EXEC` (terminal, install paket, ekstensi), `ALLOW_PRIVATE`, dan `HOST` hanya bisa diubah dengan mengedit file konfigurasi, tidak dari UI.
+- Nmap: jaringan privat/localhost, atau target publik di `ALLOWED_TARGETS`. Pindai hanya sistem yang Anda miliki atau berwenang uji.
+- Kode GitHub pihak ketiga berjalan dengan hak akses pengguna server: gunakan VM/kontainer.
+- Data: Feodo Tracker (abuse.ch), TeleGeography (CC BY-NC-SA), Open-Meteo, RainViewer.
