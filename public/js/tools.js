@@ -3,8 +3,8 @@ const enc=new TextEncoder(),dec=new TextDecoder();
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const b64u=s=>dec.decode(unb(s.replace(/-/g,'+').replace(/_/g,'/')));
-const get=async p=>{const r=await fetch('/api'+p),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'HTTP '+r.status);return j};
-const post=async(p,b,h={})=>{const r=await fetch('/api'+p,{method:'POST',headers:{'Content-Type':'application/json',...h},body:JSON.stringify(b)}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'HTTP '+r.status);return j};
+const get=async p=>{const r=await fetch('/api'+p,{headers:{'x-app-token':sessionStorage.token||''}}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'HTTP '+r.status);return j};
+const post=async(p,b,h={})=>{const r=await fetch('/api'+p,{method:'POST',headers:{'Content-Type':'application/json','x-app-token':sessionStorage.token||'',...h},body:JSON.stringify(b)}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'HTTP '+r.status);return j};
 const T=[],add=(id,name,icon,desc,fields,run)=>T.push({id,name,icon,desc,fields,run});
 const S=(id,label,def='',rows)=>({id,label,def,rows}),O=(id,label,opts)=>({id,label,type:'select',opts,def:opts[0]});
 const lines=o=>Object.entries(o).map(([k,v])=>k+': '+v).join('\n');
@@ -32,3 +32,8 @@ add('dns','DNS Lookup','globe','Resolve record domain via server',[S('text','Dom
 add('headers','Security Headers','server','Audit header keamanan HTTP situs',[S('text','URL','https://example.com',1)],async v=>{const r=await get('/headers?url='+encodeURIComponent(v.text.trim()));return lines({Status:r.status,Skor:r.score+'/'+r.total})+'\n\n'+r.checks.map(c=>(c.ok?'[ADA]    ':'[TIDAK]  ')+c.header).join('\n')});
 add('ipgeo','IP Intelligence','map-pin','Lokasi perkiraan, ISP & ASN sebuah IP',[S('text','IP (kosong = IP Anda)','',1)],async v=>lines(await get('/ipgeo?ip='+encodeURIComponent(v.text.trim()))));
 const runTool=async(id,input)=>{const t=T.find(x=>x.id==id),v={};t.fields.forEach(f=>v[f.id]=f.def??'');v[t.fields[0].id]=input;return String(await t.run(v))};
+
+add('hibp','Password Breach Check','shield-alert','Cek sandi di database kebocoran (k-anonymity)',[S('text','Kata sandi','')],async v=>{const h=hex(await crypto.subtle.digest('SHA-1',enc.encode(v.text))).toUpperCase(),t=await(await fetch('https://api.pwnedpasswords.com/range/'+h.slice(0,5))).text(),m=t.split('\n').find(l=>l.startsWith(h.slice(5)));return m?'BOCOR: muncul '+m.split(':')[1].trim()+' kali di database kebocoran.':'Tidak ditemukan di database kebocoran yang diketahui.'});
+add('cve','CVE Search','bug','Cari kerentanan di NVD berdasarkan kata kunci',[S('text','Kata kunci','openssl',1)],async v=>(await get('/cve?q='+encodeURIComponent(v.text))).text);
+add('rdap','Domain RDAP','scroll-text','Data registrasi domain (pengganti WHOIS)',[S('text','Domain','example.com',1)],async v=>(await get('/rdap?d='+encodeURIComponent(v.text.trim()))).text);
+add('tls','TLS Certificate','badge-check','Periksa sertifikat HTTPS & masa berlaku',[S('text','Host','example.com',1)],async v=>(await get('/tls?host='+encodeURIComponent(v.text.trim()))).text);
